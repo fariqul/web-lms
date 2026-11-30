@@ -12,7 +12,7 @@ import { useExamsListSocket } from '@/hooks/useSocket';
 import { useToast } from '@/components/ui/Toast';
 
 /** Batas menit masuk ujian setelah ujian dimulai */
-const LATE_ENTRY_MINUTES = 10;
+const LATE_ENTRY_MINUTES = 30;
 
 // Live countdown hook
 function useCountdown(targetDate: string) {

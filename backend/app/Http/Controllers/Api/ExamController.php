@@ -36,7 +36,7 @@ class ExamController extends Controller
     private const VIOLATION_COOLDOWN_SECONDS_DEFAULT = 8;
     private const SCHOOL_TIMEZONE = 'Asia/Makassar';
     /** Batas waktu masuk ujian setelah ujian dimulai (dalam menit) */
-    private const LATE_ENTRY_LIMIT_MINUTES = 10;
+    private const LATE_ENTRY_LIMIT_MINUTES = 30;
 
     private function parseSchoolTimeToUtc(string $value): Carbon
     {
