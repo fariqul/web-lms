@@ -3337,9 +3337,12 @@ class ExamController extends Controller
                 $optImage = null;
                 if ($request->hasFile("options.{$idx}.image")) {
                     $optImage = $request->file("options.{$idx}.image")->store('option-images', 'public');
-                } elseif (!empty($opt['existing_image']) && $opt['existing_image'] !== 'null') {
-                    // Keep existing image if not replaced
-                    $optImage = $normalizeStoragePath((string) $opt['existing_image']);
+                } else {
+                    // Quiz editor sends image_path (the key addQuestion uses); exam editor sends existing_image.
+                    $retainedImage = $opt['existing_image'] ?? $opt['image_path'] ?? null;
+                    if (!empty($retainedImage) && $retainedImage !== 'null') {
+                        $optImage = $normalizeStoragePath((string) $retainedImage);
+                    }
                 }
                 // Handle remove_image flag per option
                 if (!empty($opt['remove_image']) && ($opt['remove_image'] === '1' || $opt['remove_image'] === true)) {

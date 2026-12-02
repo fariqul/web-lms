@@ -520,7 +520,7 @@ export default function EditQuizPage() {
     }
 
     if (optionImagePreviews[idx] && opt.image) {
-      formData.append(`options[${idx}][image_path]`, opt.image);
+      formData.append(`options[${idx}][existing_image]`, opt.image);
       return;
     }
 
@@ -1093,6 +1093,16 @@ export default function EditQuizPage() {
                               }`}>
                                 {o.is_correct ? <CheckCircle className="w-3 h-3" /> : <span className="w-3 h-3 inline-block" />}
                                 {String.fromCharCode(65 + oi)}. <MathText text={o.text} />
+                                {o.image && (
+                                  <Image
+                                    src={getSecureFileUrl(o.image)}
+                                    alt=""
+                                    width={160}
+                                    height={64}
+                                    className="h-10 w-auto rounded border"
+                                    unoptimized
+                                  />
+                                )}
                               </div>
                             ))}
                           </div>
