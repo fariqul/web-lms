@@ -48,14 +48,30 @@ class ExportController extends Controller
 
         $request->validate([
             'format' => 'required|in:xlsx,pdf',
+            'class_id' => 'nullable|integer',
         ]);
 
         try {
             $format = $request->input('format');
             $exam = Exam::with(['classRoom', 'classes:id,name'])->findOrFail($examId);
+
+            $examClassIds = $exam->classes->pluck('id')->map(fn ($id) => (int) $id)->all();
+            if ($exam->class_id && !in_array((int) $exam->class_id, $examClassIds, true)) {
+                $examClassIds[] = (int) $exam->class_id;
+            }
+
+            $filterClassId = $request->filled('class_id') ? (int) $request->input('class_id') : null;
+            if ($filterClassId !== null && !in_array($filterClassId, $examClassIds, true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Kelas yang dipilih tidak termasuk peserta ujian ini',
+                ], 422);
+            }
+
             $results = $exam->results()
                 ->with(['student:id,name,nisn,nomor_tes,class_id', 'student.classRoom:id,name'])
                 ->join('users', 'users.id', '=', 'exam_results.student_id')
+                ->when($filterClassId !== null, fn ($query) => $query->where('users.class_id', $filterClassId))
                 ->select('exam_results.*')
                 ->get()
                 ->sortBy(fn ($result) => NomorTes::sortKey($result->student?->nomor_tes, $result->student?->name))
@@ -72,18 +88,17 @@ class ExportController extends Controller
                 $result->setRelation('studentAnswers', $allAnswers->get($result->student_id, collect()));
             }
 
-            $className = $exam->classes->count() > 0
-                ? $exam->classes->pluck('name')->join(', ')
-                : ($exam->classRoom->name ?? '-');
+            $className = $filterClassId !== null
+                ? ($exam->classes->firstWhere('id', $filterClassId)->name ?? $exam->classRoom?->name ?? '-')
+                : ($exam->classes->count() > 0
+                    ? $exam->classes->pluck('name')->join(', ')
+                    : ($exam->classRoom->name ?? '-'));
 
             // Count total MC questions for this exam
             $totalMcQuestions = $exam->questions()->where('type', '!=', 'essay')->count();
 
-            // Get all students from exam's classes (including those who didn't take the exam)
-            $classIds = $exam->classes->pluck('id')->toArray();
-            if ($exam->class_id && !in_array($exam->class_id, $classIds)) {
-                $classIds[] = $exam->class_id;
-            }
+            // Get all students from the exported class(es) (including those who didn't take the exam)
+            $classIds = $filterClassId !== null ? [$filterClassId] : $examClassIds;
             $allClassStudents = \App\Models\User::where('role', 'siswa')
                 ->whereIn('class_id', $classIds)
                 ->with('classRoom:id,name')
@@ -95,10 +110,10 @@ class ExportController extends Controller
             $missingStudents = $allClassStudents->filter(fn($s) => !in_array($s->id, $resultStudentIds));
 
             if ($format === 'xlsx') {
-                return $this->generateExamResultsExcel($exam, $results, $className, $totalMcQuestions, $missingStudents);
+                return $this->generateExamResultsExcel($exam, $results, $className, $totalMcQuestions, $missingStudents, $filterClassId !== null ? $className : null);
             }
 
-            return $this->generateExamResultsPdf($exam, $results, $className, $totalMcQuestions, $missingStudents);
+            return $this->generateExamResultsPdf($exam, $results, $className, $totalMcQuestions, $missingStudents, $filterClassId !== null ? $className : null);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('[Export] examResults failed: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
@@ -113,7 +128,7 @@ class ExportController extends Controller
     /**
      * Generate exam results XLSX using template.
      */
-    private function generateExamResultsExcel(Exam $exam, $results, string $className, int $totalMcQuestions = 0, $missingStudents = null)
+    private function generateExamResultsExcel(Exam $exam, $results, string $className, int $totalMcQuestions = 0, $missingStudents = null, ?string $exportClass = null)
     {
         $templatePath = storage_path('app/templates/Template_Hasil_Ujian_LMS.xlsx');
 
@@ -330,7 +345,9 @@ class ExportController extends Controller
         }
 
         // Write to temp file and return
-        $filename = 'Hasil_Ujian_' . str_replace(' ', '_', $this->sanitizeFilename($exam->title)) . '_' . date('Y-m-d');
+        $filename = 'Hasil_Ujian_' . str_replace(' ', '_', $this->sanitizeFilename($exam->title))
+            . ($exportClass ? '_' . str_replace(' ', '_', $this->sanitizeFilename($exportClass)) : '')
+            . '_' . date('Y-m-d');
         $tempFile = tempnam(sys_get_temp_dir(), 'xlsx_');
         $writer = new Xlsx($spreadsheet);
         $writer->save($tempFile);
@@ -343,7 +360,7 @@ class ExportController extends Controller
     /**
      * Generate exam results PDF with DomPDF.
      */
-    private function generateExamResultsPdf(Exam $exam, $results, string $className, int $totalMcQuestions = 0, $missingStudents = null)
+    private function generateExamResultsPdf(Exam $exam, $results, string $className, int $totalMcQuestions = 0, $missingStudents = null, ?string $exportClass = null)
     {
         $rows = [];
         foreach ($results as $i => $result) {
@@ -419,7 +436,9 @@ class ExportController extends Controller
         $html = $this->examResultsPdfHtml($exam, $className, $rows, $totalCount, $avgScore, $passCount, $missingCount);
 
         $pdf = Pdf::loadHTML($html)->setPaper('a4', 'landscape');
-        $filename = 'Hasil_Ujian_' . str_replace(' ', '_', $this->sanitizeFilename($exam->title)) . '_' . date('Y-m-d') . '.pdf';
+        $filename = 'Hasil_Ujian_' . str_replace(' ', '_', $this->sanitizeFilename($exam->title))
+            . ($exportClass ? '_' . str_replace(' ', '_', $this->sanitizeFilename($exportClass)) : '')
+            . '_' . date('Y-m-d') . '.pdf';
 
         return $pdf->download($filename);
     }

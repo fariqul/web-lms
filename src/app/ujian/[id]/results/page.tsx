@@ -314,7 +314,10 @@ export default function ExamResultsPage() {
   const handleExport = async (format: 'xlsx' | 'pdf') => {
     setExporting(format);
     try {
-      const res = await exportAPI.exportExamResults(examId, { format });
+      const res = await exportAPI.exportExamResults(examId, {
+        format,
+        ...(filterClass ? { class_id: Number(filterClass) } : {}),
+      });
       const blob = res.data;
 
       // Check if the response is actually a JSON error (500 returns JSON but responseType is blob)
@@ -428,6 +431,10 @@ export default function ExamResultsPage() {
         .map(r => [r.student.class_room!.id, r.student.class_room!])
     ).values()
   ).sort((a, b) => a.name.localeCompare(b.name));
+
+  const exportClassLabel = filterClass
+    ? uniqueClasses.find(c => String(c.id) === filterClass)?.name ?? null
+    : null;
 
   const getQuestionDifficulty = (wrongPercentage: number) => {
     if (wrongPercentage <= 25) return { level: 'Mudah', color: 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400' };
@@ -659,7 +666,7 @@ export default function ExamResultsPage() {
                   onClick={() => handleExport('xlsx')}
                   disabled={exporting !== null}
                   className="print:hidden"
-                  title={isGuru ? 'Download hasil ujian sebagai Excel' : undefined}
+                  title={exportClassLabel ? `Download hasil ujian — kelas ${exportClassLabel}` : (isGuru ? 'Download hasil ujian sebagai Excel' : undefined)}
                 >
                   {exporting === 'xlsx' ? (
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -673,7 +680,7 @@ export default function ExamResultsPage() {
                   onClick={() => handleExport('pdf')}
                   disabled={exporting !== null}
                   className="print:hidden"
-                  title={isGuru ? 'Download hasil ujian sebagai PDF' : undefined}
+                  title={exportClassLabel ? `Download hasil ujian — kelas ${exportClassLabel}` : (isGuru ? 'Download hasil ujian sebagai PDF' : undefined)}
                 >
                   {exporting === 'pdf' ? (
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
