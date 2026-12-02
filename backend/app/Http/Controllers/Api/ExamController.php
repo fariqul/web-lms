@@ -2446,6 +2446,10 @@ class ExamController extends Controller
             ], 403);
         }
 
+        // Attempts left in_progress after their window ended are abandoned;
+        // finalize them first so a finished exam is not locked out of re-publish.
+        $this->autoSubmitExpiredResults($exam);
+
         if ($exam->status !== 'completed') {
             $now = now();
 
@@ -4973,6 +4977,52 @@ class ExamController extends Controller
     }
 
     /**
+     * Auto-submit in_progress results whose effective window has ended.
+     * Uses the published class schedule window when present: a class that
+     * finished earlier must not stay in_progress, and a class with a later
+     * window must not be cut off by the exam-level end_time.
+     */
+    private function autoSubmitExpiredResults(Exam $exam): void
+    {
+        $now = now();
+        $publishedSchedules = ExamClassSchedule::where('exam_id', $exam->id)
+            ->where('is_published', true)
+            ->get()
+            ->keyBy('class_id');
+
+        $resolveWindowEnd = function (?int $classId) use ($exam, $publishedSchedules): ?Carbon {
+            $schedule = $classId ? $publishedSchedules->get($classId) : null;
+            if ($schedule && !empty($schedule->end_time)) {
+                return Carbon::parse($schedule->end_time);
+            }
+            return !empty($exam->end_time) ? Carbon::parse($exam->end_time) : null;
+        };
+
+        DB::transaction(function () use ($exam, $now, $resolveWindowEnd) {
+            $expiredResults = ExamResult::with('student:id,class_id')
+                ->where('exam_id', $exam->id)
+                ->where('status', 'in_progress')
+                ->lockForUpdate()
+                ->get()
+                ->filter(function (ExamResult $result) use ($exam, $now, $resolveWindowEnd) {
+                    $classId = $result->student?->class_id ?? $exam->class_id;
+                    $endTime = $resolveWindowEnd($classId);
+                    return $endTime !== null && $now->greaterThan($endTime);
+                });
+
+            foreach ($expiredResults as $expiredResult) {
+                $classId = $expiredResult->student?->class_id ?? $exam->class_id;
+                $endTime = $resolveWindowEnd($classId);
+
+                $expiredResult->status = 'completed';
+                $expiredResult->finished_at = $endTime;
+                $expiredResult->submitted_at = $endTime;
+                $expiredResult->calculateScore();
+            }
+        });
+    }
+
+    /**
      * Get exam results (admin only) - OPTIMIZED
      */
     public function results(Request $request, Exam $exam)
@@ -5002,42 +5052,7 @@ class ExamController extends Controller
         // Use the published class schedule window when present: a class that
         // finished earlier must not stay in_progress, and a class with a later
         // window must not be cut off by the exam-level end_time.
-        $windowsNow = now();
-        $publishedSchedules = ExamClassSchedule::where('exam_id', $exam->id)
-            ->where('is_published', true)
-            ->get()
-            ->keyBy('class_id');
-
-        $resolveWindowEnd = function (?int $classId) use ($exam, $publishedSchedules): ?Carbon {
-            $schedule = $classId ? $publishedSchedules->get($classId) : null;
-            if ($schedule && !empty($schedule->end_time)) {
-                return Carbon::parse($schedule->end_time);
-            }
-            return !empty($exam->end_time) ? Carbon::parse($exam->end_time) : null;
-        };
-
-        DB::transaction(function () use ($exam, $windowsNow, $resolveWindowEnd) {
-            $expiredResults = ExamResult::with('student:id,class_id')
-                ->where('exam_id', $exam->id)
-                ->where('status', 'in_progress')
-                ->lockForUpdate()
-                ->get()
-                ->filter(function (ExamResult $result) use ($exam, $windowsNow, $resolveWindowEnd) {
-                    $classId = $result->student?->class_id ?? $exam->class_id;
-                    $endTime = $resolveWindowEnd($classId);
-                    return $endTime !== null && $windowsNow->greaterThan($endTime);
-                });
-
-            foreach ($expiredResults as $expiredResult) {
-                $classId = $expiredResult->student?->class_id ?? $exam->class_id;
-                $endTime = $resolveWindowEnd($classId);
-
-                $expiredResult->status = 'completed';
-                $expiredResult->finished_at = $endTime;
-                $expiredResult->submitted_at = $endTime;
-                $expiredResult->calculateScore();
-            }
-        });
+        $this->autoSubmitExpiredResults($exam);
 
         // Get all exam results (refresh after auto-submit)
         $results = ExamResult::with(['student:id,name,nisn,nomor_tes,class_id', 'student.classRoom:id,name'])
