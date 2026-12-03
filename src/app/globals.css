@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Theme toggle adds `.dark` to <html>; Tailwind v4 defaults to prefers-color-scheme. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* ============================================================
    COLOR PALETTE — Generated from brand #1E40AF using
    11-shade scale + semantic tokens + dark mode inversion.
