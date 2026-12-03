@@ -1060,6 +1060,8 @@ export const summativeAPI = {
     scores: Array<{
       student_id: number;
       sumatif_items: Array<number | null>;
+      nilai_tes?: number | null;
+      nilai_non_tes?: number | null;
     }>;
   }) => api.post('/summative-scores/bulk', data),
 

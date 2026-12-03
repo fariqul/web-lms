@@ -25,6 +25,10 @@ interface SummativeRow {
   nilai_sumatif: number;
   nilai_tes: number | null;
   nilai_non_tes: number | null;
+  nilai_gabungan: number | null;
+  bobot_70: number;
+  bobot_30: number;
+  nilai_rapor: number;
 }
 
 interface LockMeta {
@@ -41,12 +45,32 @@ function formatNumber(n: number): string {
   return n.toFixed(2);
 }
 
-function computeFromItems(items: Array<number | null>) {
+function round2(n: number): number {
+  return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+
+function computeDerived(
+  items: Array<number | null>,
+  nilaiTes: number | null,
+  nilaiNonTes: number | null
+) {
   const valid = items.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
   const nilaiSumatif = valid.length > 0 ? valid.reduce((a, b) => a + b, 0) / valid.length : 0;
 
+  const parts = [nilaiTes, nilaiNonTes].filter(
+    (v): v is number => typeof v === 'number' && Number.isFinite(v)
+  );
+  const gabungan = parts.length > 0 ? parts.reduce((a, b) => a + b, 0) / parts.length : null;
+
+  const bobot70 = round2(nilaiSumatif * 0.7);
+  const bobot30 = round2((gabungan ?? 0) * 0.3);
+
   return {
-    nilai_sumatif: Number(nilaiSumatif.toFixed(2)),
+    nilai_sumatif: round2(nilaiSumatif),
+    nilai_gabungan: gabungan === null ? null : round2(gabungan),
+    bobot_70: bobot70,
+    bobot_30: bobot30,
+    nilai_rapor: round2(bobot70 + bobot30),
   };
 }
 
@@ -191,7 +215,7 @@ export function SummativeScorePanel() {
           return Number.isFinite(n) ? n : null;
         });
 
-        const computed = computeFromItems(parsedItems);
+        const computed = computeDerived(parsedItems, row.nilai_tes ?? null, row.nilai_non_tes ?? null);
 
         return {
           student_id: row.student_id,
@@ -230,7 +254,7 @@ export function SummativeScorePanel() {
       return {
         ...row,
         sumatif_items: items,
-        ...computeFromItems(items),
+        ...computeDerived(items, row.nilai_tes, row.nilai_non_tes),
       };
     }));
   }, []);
@@ -243,7 +267,15 @@ export function SummativeScorePanel() {
         const parsed = Number(raw);
         if (Number.isFinite(parsed)) val = Math.max(0, Math.min(100, parsed));
       }
-      return { ...row, [field]: val };
+      const nextVal = val;
+      const other = field === 'nilai_tes' ? row.nilai_non_tes : row.nilai_tes;
+      const tes = field === 'nilai_tes' ? nextVal : other;
+      const nonTes = field === 'nilai_non_tes' ? nextVal : other;
+      return {
+        ...row,
+        [field]: nextVal,
+        ...computeDerived(row.sumatif_items, tes, nonTes),
+      };
     }));
   }, []);
 
@@ -390,6 +422,10 @@ export function SummativeScorePanel() {
         'Rata-rata Sumatif',
         'Nilai Tes',
         'Nilai Non-Tes',
+        'Gabungan Tes & Non-Tes',
+        'Bobot Sumatif (70%)',
+        'Bobot Tes & Non-Tes (30%)',
+        'Nilai Rapor',
         'KKM',
         'Status',
       ];
@@ -414,6 +450,10 @@ export function SummativeScorePanel() {
           Number(row.nilai_sumatif.toFixed(2)),
           row.nilai_tes === null ? '' : Number(row.nilai_tes),
           row.nilai_non_tes === null ? '' : Number(row.nilai_non_tes),
+          row.nilai_gabungan === null ? '' : Number(row.nilai_gabungan),
+          Number(row.bobot_70.toFixed(2)),
+          Number(row.bobot_30.toFixed(2)),
+          Number(row.nilai_rapor.toFixed(2)),
           kkm,
           getStatus(row.nilai_sumatif),
         ]);
@@ -595,7 +635,7 @@ export function SummativeScorePanel() {
 
         {rows.length > 0 && (
           <div className="overflow-x-auto overflow-y-auto max-h-[68vh] pb-2">
-            <table className="w-max min-w-[2200px] border-collapse">
+            <table className="w-max min-w-[2560px] border-collapse">
               <colgroup>
                 <col className="w-14" />
                 <col className="w-28" />
@@ -606,6 +646,9 @@ export function SummativeScorePanel() {
                 <col className="w-28" />
                 <col className="w-28" />
                 <col className="w-28" />
+                <col className="w-28" />
+                <col className="w-28" />
+                <col className="w-28" />
               </colgroup>
               <thead className="bg-slate-50 dark:bg-slate-800">
                 <tr>
@@ -613,9 +656,11 @@ export function SummativeScorePanel() {
                   <th rowSpan={2} className="sticky left-14 z-30 bg-slate-50 dark:bg-slate-800 px-2 py-2 border text-xs text-center whitespace-nowrap">NIS</th>
                   <th rowSpan={2} className="sticky left-[10.5rem] z-30 bg-slate-50 dark:bg-slate-800 px-3 py-2 border text-xs text-left whitespace-nowrap shadow-[6px_0_8px_-8px_rgba(0,0,0,0.55)]">Nama ({className})</th>
                   <th colSpan={13} className="px-2 py-2 border text-xs text-center font-semibold">SUMATIF LINGKUP MATERI (HARIAN)</th>
-                  <th rowSpan={2} className="sticky right-[20.5rem] z-30 px-2 py-2 border text-xs bg-green-50 dark:bg-green-900/20 text-center whitespace-nowrap shadow-[-6px_0_8px_-8px_rgba(0,0,0,0.55)]">Rata-rata Sumatif</th>
-                  <th rowSpan={2} className="sticky right-[13.5rem] z-30 px-2 py-2 border text-xs bg-indigo-50 dark:bg-indigo-900/20 text-center whitespace-nowrap">Nilai Tes</th>
-                  <th rowSpan={2} className="sticky right-28 z-30 px-2 py-2 border text-xs bg-purple-50 dark:bg-purple-900/20 text-center whitespace-nowrap">Nilai Non-Tes</th>
+                  <th rowSpan={2} className="sticky right-[35rem] z-30 px-2 py-2 border text-xs bg-green-50 dark:bg-green-900/20 text-center whitespace-nowrap shadow-[-6px_0_8px_-8px_rgba(0,0,0,0.55)]">Rata-rata Sumatif</th>
+                  <th rowSpan={2} className="sticky right-[28rem] z-30 px-2 py-2 border text-xs bg-indigo-50 dark:bg-indigo-900/20 text-center whitespace-nowrap">Nilai Tes</th>
+                  <th rowSpan={2} className="sticky right-[21rem] z-30 px-2 py-2 border text-xs bg-purple-50 dark:bg-purple-900/20 text-center whitespace-nowrap">Nilai Non-Tes</th>
+                  <th rowSpan={2} className="sticky right-56 z-30 px-2 py-2 border text-xs bg-sky-50 dark:bg-sky-900/20 text-center whitespace-nowrap">Gabungan Tes &amp; Non-Tes</th>
+                  <th rowSpan={2} className="sticky right-28 z-30 px-2 py-2 border text-xs bg-teal-50 dark:bg-teal-900/20 text-center whitespace-nowrap">Nilai Rapor</th>
                   <th rowSpan={2} className="sticky right-0 z-30 px-2 py-2 border text-xs bg-emerald-50 dark:bg-emerald-900/20 text-center whitespace-nowrap">Status</th>
                 </tr>
                 <tr>
@@ -643,10 +688,10 @@ export function SummativeScorePanel() {
                         />
                       </td>
                     ))}
-                    <td className="sticky right-[20.5rem] z-20 px-2 py-2 border text-sm font-bold bg-green-50 dark:bg-green-900/10 text-green-700 dark:bg-green-900/20 dark:text-green-400 text-center shadow-[-6px_0_8px_-8px_rgba(0,0,0,0.55)]">
+                    <td className="sticky right-[35rem] z-20 px-2 py-2 border text-sm font-bold bg-green-50 dark:bg-green-900/10 text-green-700 dark:bg-green-900/20 dark:text-green-400 text-center shadow-[-6px_0_8px_-8px_rgba(0,0,0,0.55)]">
                       {formatNumber(row.nilai_sumatif)}
                     </td>
-                    <td className="sticky right-[13.5rem] z-20 px-1 py-1 border bg-white dark:bg-slate-900 text-center">
+                    <td className="sticky right-[28rem] z-20 px-1 py-1 border bg-white dark:bg-slate-900 text-center">
                       <input
                         type="number"
                         min={0}
@@ -657,7 +702,7 @@ export function SummativeScorePanel() {
                         className="w-[72px] px-2 py-1 text-xs border border-slate-300 rounded-md text-center bg-indigo-50/30 dark:bg-indigo-900/10 focus:bg-white dark:focus:bg-slate-800"
                       />
                     </td>
-                    <td className="sticky right-28 z-20 px-1 py-1 border bg-white dark:bg-slate-900 text-center">
+                    <td className="sticky right-[21rem] z-20 px-1 py-1 border bg-white dark:bg-slate-900 text-center">
                       <input
                         type="number"
                         min={0}
@@ -667,6 +712,12 @@ export function SummativeScorePanel() {
                         disabled={!lockMeta.can_edit}
                         className="w-[72px] px-2 py-1 text-xs border border-slate-300 rounded-md text-center bg-purple-50/30 dark:bg-purple-900/10 focus:bg-white dark:focus:bg-slate-800"
                       />
+                    </td>
+                    <td className="sticky right-56 z-20 px-2 py-2 border text-sm font-semibold bg-sky-50 dark:bg-sky-900/10 text-sky-700 dark:text-sky-400 text-center">
+                      {row.nilai_gabungan === null ? '-' : formatNumber(row.nilai_gabungan)}
+                    </td>
+                    <td className="sticky right-28 z-20 px-2 py-2 border text-sm font-bold bg-teal-50 dark:bg-teal-900/10 text-teal-700 dark:text-teal-400 text-center">
+                      {formatNumber(row.nilai_rapor)}
                     </td>
                     <td className="sticky right-0 z-20 px-2 py-2 border text-xs bg-white dark:bg-slate-900 text-center font-medium shadow-[-6px_0_8px_-8px_rgba(0,0,0,0.1)]">
                       {row.nilai_sumatif >= kkm ? (

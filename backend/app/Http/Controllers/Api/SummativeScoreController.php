@@ -42,6 +42,34 @@ class SummativeScoreController extends Controller
         ];
     }
 
+    private function calculateCombined(?float $nilaiTes, ?float $nilaiNonTes): ?float
+    {
+        $values = array_values(array_filter(
+            [$nilaiTes, $nilaiNonTes],
+            fn ($v) => $v !== null && is_finite($v)
+        ));
+
+        if (count($values) === 0) {
+            return null;
+        }
+
+        return round(array_sum($values) / count($values), 2);
+    }
+
+    private function calculateRapor(float $nilaiSumatif, ?float $nilaiTes, ?float $nilaiNonTes): array
+    {
+        $nilaiGabungan = $this->calculateCombined($nilaiTes, $nilaiNonTes);
+        $bobot70 = round($nilaiSumatif * 0.7, 2);
+        $bobot30 = round(($nilaiGabungan ?? 0.0) * 0.3, 2);
+
+        return [
+            'nilai_gabungan' => $nilaiGabungan,
+            'bobot_70' => $bobot70,
+            'bobot_30' => $bobot30,
+            'nilai_rapor' => round($bobot70 + $bobot30, 2),
+        ];
+    }
+
     private function getLock(int $classId, string $subject, string $academicYear, string $semester): ?SummativeScoreLock
     {
         return SummativeScoreLock::query()
@@ -152,15 +180,23 @@ class SummativeScoreController extends Controller
         $data = $students->map(function (User $student) use ($scores) {
             /** @var SummativeScore|null $score */
             $score = $scores->get($student->id);
+            $nilaiSumatif = (float) ($score?->nilai_sumatif ?? 0);
+            $nilaiTes = $score?->nilai_tes;
+            $nilaiNonTes = $score?->nilai_non_tes;
+            $rapor = $this->calculateRapor($nilaiSumatif, $nilaiTes, $nilaiNonTes);
 
             return [
                 'student_id' => $student->id,
                 'student_name' => $student->name,
                 'student_nis' => $student->nisn ?? '',
                 'sumatif_items' => $score?->sumatif_items ?? array_fill(0, 13, null),
-                'nilai_sumatif' => $score?->nilai_sumatif ?? 0,
-                'nilai_tes' => $score?->nilai_tes,
-                'nilai_non_tes' => $score?->nilai_non_tes,
+                'nilai_sumatif' => $nilaiSumatif,
+                'nilai_tes' => $nilaiTes,
+                'nilai_non_tes' => $nilaiNonTes,
+                'nilai_gabungan' => $rapor['nilai_gabungan'],
+                'bobot_70' => $rapor['bobot_70'],
+                'bobot_30' => $rapor['bobot_30'],
+                'nilai_rapor' => $rapor['nilai_rapor'],
             ];
         })->values();
 
@@ -249,6 +285,9 @@ class SummativeScoreController extends Controller
                 );
 
                 $computed = $this->calculate($sumatifItems);
+                $nilaiTes = isset($row['nilai_tes']) && $row['nilai_tes'] !== '' ? (float) $row['nilai_tes'] : null;
+                $nilaiNonTes = isset($row['nilai_non_tes']) && $row['nilai_non_tes'] !== '' ? (float) $row['nilai_non_tes'] : null;
+                $rapor = $this->calculateRapor($computed['nilai_sumatif'], $nilaiTes, $nilaiNonTes);
 
                 SummativeScore::updateOrCreate(
                     [
@@ -262,8 +301,12 @@ class SummativeScoreController extends Controller
                         'teacher_id' => $user->id,
                         'sumatif_items' => $computed['sumatif_items'],
                         'nilai_sumatif' => $computed['nilai_sumatif'],
-                        'nilai_tes' => isset($row['nilai_tes']) && $row['nilai_tes'] !== '' ? (float) $row['nilai_tes'] : null,
-                        'nilai_non_tes' => isset($row['nilai_non_tes']) && $row['nilai_non_tes'] !== '' ? (float) $row['nilai_non_tes'] : null,
+                        'sumatif_akhir' => $computed['nilai_sumatif'],
+                        'nilai_tes' => $nilaiTes,
+                        'nilai_non_tes' => $nilaiNonTes,
+                        'bobot_70' => $rapor['bobot_70'],
+                        'bobot_30' => $rapor['bobot_30'],
+                        'nilai_rapor' => $rapor['nilai_rapor'],
                     ]
                 );
             }
