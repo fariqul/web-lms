@@ -656,12 +656,12 @@ export function SummativeScorePanel() {
                   <th rowSpan={2} className="sticky left-14 z-30 bg-slate-50 dark:bg-slate-800 px-2 py-2 border text-xs text-center whitespace-nowrap">NIS</th>
                   <th rowSpan={2} className="sticky left-[10.5rem] z-30 bg-slate-50 dark:bg-slate-800 px-3 py-2 border text-xs text-left whitespace-nowrap shadow-[6px_0_8px_-8px_rgba(0,0,0,0.55)]">Nama ({className})</th>
                   <th colSpan={13} className="px-2 py-2 border text-xs text-center font-semibold">SUMATIF LINGKUP MATERI (HARIAN)</th>
-                  <th rowSpan={2} className="sticky right-[35rem] z-30 px-1 py-2 border text-xs bg-green-50 dark:bg-green-900/20 text-center leading-tight shadow-[-6px_0_8px_-8px_rgba(0,0,0,0.55)]">Rata-rata Sumatif</th>
-                  <th rowSpan={2} className="sticky right-[28rem] z-30 px-1 py-2 border text-xs bg-indigo-50 dark:bg-indigo-900/20 text-center leading-tight">Nilai Tes</th>
-                  <th rowSpan={2} className="sticky right-[21rem] z-30 px-1 py-2 border text-xs bg-purple-50 dark:bg-purple-900/20 text-center leading-tight">Nilai Non-Tes</th>
-                  <th rowSpan={2} className="sticky right-56 z-30 px-1 py-2 border text-xs bg-sky-50 dark:bg-sky-900/20 text-center leading-tight" title="Rata-rata nilai tes dan non-tes">Gabungan</th>
-                  <th rowSpan={2} className="sticky right-28 z-30 px-1 py-2 border text-xs bg-teal-50 dark:bg-teal-900/20 text-center leading-tight">Nilai Rapor</th>
-                  <th rowSpan={2} className="sticky right-0 z-30 px-1 py-2 border text-xs bg-emerald-50 dark:bg-emerald-900/20 text-center leading-tight">Status</th>
+                  <th rowSpan={2} className="px-1 py-2 border text-xs bg-green-50 dark:bg-green-900/20 text-center leading-tight">Rata-rata Sumatif</th>
+                  <th rowSpan={2} className="px-1 py-2 border text-xs bg-indigo-50 dark:bg-indigo-900/20 text-center leading-tight">Nilai Tes</th>
+                  <th rowSpan={2} className="px-1 py-2 border text-xs bg-purple-50 dark:bg-purple-900/20 text-center leading-tight">Nilai Non-Tes</th>
+                  <th rowSpan={2} className="px-1 py-2 border text-xs bg-sky-50 dark:bg-sky-900/20 text-center leading-tight" title="Rata-rata nilai tes dan non-tes">Gabungan</th>
+                  <th rowSpan={2} className="px-1 py-2 border text-xs bg-teal-50 dark:bg-teal-900/20 text-center leading-tight">Nilai Rapor</th>
+                  <th rowSpan={2} className="px-1 py-2 border text-xs bg-emerald-50 dark:bg-emerald-900/20 text-center leading-tight">Status</th>
                 </tr>
                 <tr>
                   {Array.from({ length: 13 }).map((_, i) => (
@@ -688,10 +688,10 @@ export function SummativeScorePanel() {
                         />
                       </td>
                     ))}
-                    <td className="sticky right-[35rem] z-20 px-2 py-2 border text-sm font-bold bg-green-50 dark:bg-green-900/10 text-green-700 dark:bg-green-900/20 dark:text-green-400 text-center shadow-[-6px_0_8px_-8px_rgba(0,0,0,0.55)]">
+                    <td className="px-1 py-2 border text-sm font-bold bg-green-50 dark:bg-green-900/10 text-green-700 dark:bg-green-900/20 dark:text-green-400 text-center">
                       {formatNumber(row.nilai_sumatif)}
                     </td>
-                    <td className="sticky right-[28rem] z-20 px-1 py-1 border bg-white dark:bg-slate-900 text-center">
+                    <td className="px-1 py-1 border bg-white dark:bg-slate-900 text-center">
                       <input
                         type="number"
                         min={0}
@@ -702,7 +702,7 @@ export function SummativeScorePanel() {
                         className="w-[72px] px-2 py-1 text-xs border border-slate-300 rounded-md text-center bg-indigo-50/30 dark:bg-indigo-900/10 focus:bg-white dark:focus:bg-slate-800"
                       />
                     </td>
-                    <td className="sticky right-[21rem] z-20 px-1 py-1 border bg-white dark:bg-slate-900 text-center">
+                    <td className="px-1 py-1 border bg-white dark:bg-slate-900 text-center">
                       <input
                         type="number"
                         min={0}
@@ -713,13 +713,13 @@ export function SummativeScorePanel() {
                         className="w-[72px] px-2 py-1 text-xs border border-slate-300 rounded-md text-center bg-purple-50/30 dark:bg-purple-900/10 focus:bg-white dark:focus:bg-slate-800"
                       />
                     </td>
-                    <td className="sticky right-56 z-20 px-2 py-2 border text-sm font-semibold bg-sky-50 dark:bg-sky-900/10 text-sky-700 dark:text-sky-400 text-center">
+                    <td className="px-1 py-2 border text-sm font-semibold bg-sky-50 dark:bg-sky-900/10 text-sky-700 dark:text-sky-400 text-center">
                       {row.nilai_gabungan === null ? '-' : formatNumber(row.nilai_gabungan)}
                     </td>
-                    <td className="sticky right-28 z-20 px-2 py-2 border text-sm font-bold bg-teal-50 dark:bg-teal-900/10 text-teal-700 dark:text-teal-400 text-center">
+                    <td className="px-1 py-2 border text-sm font-bold bg-teal-50 dark:bg-teal-900/10 text-teal-700 dark:text-teal-400 text-center">
                       {formatNumber(row.nilai_rapor)}
                     </td>
-                    <td className="sticky right-0 z-20 px-1 py-2 border text-xs bg-white dark:bg-slate-900 text-center font-medium shadow-[-6px_0_8px_-8px_rgba(0,0,0,0.1)]">
+                    <td className="px-1 py-2 border text-xs bg-white dark:bg-slate-900 text-center font-medium">
                       {row.nilai_rapor >= kkm ? (
                         <span className="text-emerald-600 dark:text-emerald-400">Tuntas</span>
                       ) : (
