@@ -397,8 +397,8 @@ export function SummativeScorePanel() {
     }
   };
 
-  const getStatus = useCallback((nilaiSumatif: number) => {
-    return nilaiSumatif >= kkm ? 'Lulus' : 'Remedial';
+  const getStatus = useCallback((nilaiRapor: number) => {
+    return nilaiRapor >= kkm ? 'Lulus' : 'Remedial';
   }, [kkm]);
 
   const toCsvCell = (value: string | number | null): string => {
@@ -455,7 +455,7 @@ export function SummativeScorePanel() {
           Number(row.bobot_30.toFixed(2)),
           Number(row.nilai_rapor.toFixed(2)),
           kkm,
-          getStatus(row.nilai_sumatif),
+          getStatus(row.nilai_rapor),
         ]);
       });
 
@@ -635,7 +635,7 @@ export function SummativeScorePanel() {
 
         {rows.length > 0 && (
           <div className="overflow-x-auto overflow-y-auto max-h-[68vh] pb-2">
-            <table className="w-max min-w-[2560px] border-collapse">
+            <table className="table-fixed border-collapse" style={{ width: '135.5rem' }}>
               <colgroup>
                 <col className="w-14" />
                 <col className="w-28" />
@@ -656,12 +656,12 @@ export function SummativeScorePanel() {
                   <th rowSpan={2} className="sticky left-14 z-30 bg-slate-50 dark:bg-slate-800 px-2 py-2 border text-xs text-center whitespace-nowrap">NIS</th>
                   <th rowSpan={2} className="sticky left-[10.5rem] z-30 bg-slate-50 dark:bg-slate-800 px-3 py-2 border text-xs text-left whitespace-nowrap shadow-[6px_0_8px_-8px_rgba(0,0,0,0.55)]">Nama ({className})</th>
                   <th colSpan={13} className="px-2 py-2 border text-xs text-center font-semibold">SUMATIF LINGKUP MATERI (HARIAN)</th>
-                  <th rowSpan={2} className="sticky right-[35rem] z-30 px-2 py-2 border text-xs bg-green-50 dark:bg-green-900/20 text-center whitespace-nowrap shadow-[-6px_0_8px_-8px_rgba(0,0,0,0.55)]">Rata-rata Sumatif</th>
-                  <th rowSpan={2} className="sticky right-[28rem] z-30 px-2 py-2 border text-xs bg-indigo-50 dark:bg-indigo-900/20 text-center whitespace-nowrap">Nilai Tes</th>
-                  <th rowSpan={2} className="sticky right-[21rem] z-30 px-2 py-2 border text-xs bg-purple-50 dark:bg-purple-900/20 text-center whitespace-nowrap">Nilai Non-Tes</th>
-                  <th rowSpan={2} className="sticky right-56 z-30 px-2 py-2 border text-xs bg-sky-50 dark:bg-sky-900/20 text-center whitespace-nowrap">Gabungan Tes &amp; Non-Tes</th>
-                  <th rowSpan={2} className="sticky right-28 z-30 px-2 py-2 border text-xs bg-teal-50 dark:bg-teal-900/20 text-center whitespace-nowrap">Nilai Rapor</th>
-                  <th rowSpan={2} className="sticky right-0 z-30 px-2 py-2 border text-xs bg-emerald-50 dark:bg-emerald-900/20 text-center whitespace-nowrap">Status</th>
+                  <th rowSpan={2} className="sticky right-[35rem] z-30 px-1 py-2 border text-xs bg-green-50 dark:bg-green-900/20 text-center leading-tight shadow-[-6px_0_8px_-8px_rgba(0,0,0,0.55)]">Rata-rata Sumatif</th>
+                  <th rowSpan={2} className="sticky right-[28rem] z-30 px-1 py-2 border text-xs bg-indigo-50 dark:bg-indigo-900/20 text-center leading-tight">Nilai Tes</th>
+                  <th rowSpan={2} className="sticky right-[21rem] z-30 px-1 py-2 border text-xs bg-purple-50 dark:bg-purple-900/20 text-center leading-tight">Nilai Non-Tes</th>
+                  <th rowSpan={2} className="sticky right-56 z-30 px-1 py-2 border text-xs bg-sky-50 dark:bg-sky-900/20 text-center leading-tight" title="Rata-rata nilai tes dan non-tes">Gabungan</th>
+                  <th rowSpan={2} className="sticky right-28 z-30 px-1 py-2 border text-xs bg-teal-50 dark:bg-teal-900/20 text-center leading-tight">Nilai Rapor</th>
+                  <th rowSpan={2} className="sticky right-0 z-30 px-1 py-2 border text-xs bg-emerald-50 dark:bg-emerald-900/20 text-center leading-tight">Status</th>
                 </tr>
                 <tr>
                   {Array.from({ length: 13 }).map((_, i) => (
@@ -671,7 +671,7 @@ export function SummativeScorePanel() {
               </thead>
               <tbody>
                 {rows.map((row, idx) => (
-                  <tr key={row.student_id} className={`hover:bg-slate-50 dark:hover:bg-slate-800/40 ${row.nilai_sumatif < kkm ? 'bg-red-50/40 dark:bg-red-900/10' : ''}`}>
+                  <tr key={row.student_id} className={`hover:bg-slate-50 dark:hover:bg-slate-800/40 ${row.nilai_rapor < kkm ? 'bg-red-50/40 dark:bg-red-900/10' : ''}`}>
                     <td className="sticky left-0 z-20 bg-white dark:bg-slate-900 px-2 py-2 border text-center text-xs whitespace-nowrap">{idx + 1}</td>
                     <td className="sticky left-14 z-20 bg-white dark:bg-slate-900 px-2 py-2 border text-xs whitespace-nowrap">{row.student_nis}</td>
                     <td className="sticky left-[10.5rem] z-20 bg-white dark:bg-slate-900 px-3 py-2 border text-xs whitespace-nowrap shadow-[6px_0_8px_-8px_rgba(0,0,0,0.55)]">{row.student_name}</td>
@@ -719,8 +719,8 @@ export function SummativeScorePanel() {
                     <td className="sticky right-28 z-20 px-2 py-2 border text-sm font-bold bg-teal-50 dark:bg-teal-900/10 text-teal-700 dark:text-teal-400 text-center">
                       {formatNumber(row.nilai_rapor)}
                     </td>
-                    <td className="sticky right-0 z-20 px-2 py-2 border text-xs bg-white dark:bg-slate-900 text-center font-medium shadow-[-6px_0_8px_-8px_rgba(0,0,0,0.1)]">
-                      {row.nilai_sumatif >= kkm ? (
+                    <td className="sticky right-0 z-20 px-1 py-2 border text-xs bg-white dark:bg-slate-900 text-center font-medium shadow-[-6px_0_8px_-8px_rgba(0,0,0,0.1)]">
+                      {row.nilai_rapor >= kkm ? (
                         <span className="text-emerald-600 dark:text-emerald-400">Tuntas</span>
                       ) : (
                         <span className="text-rose-600 dark:text-rose-400">Tidak Tuntas</span>
